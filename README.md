@@ -6,9 +6,9 @@
 
 **True optical Liquid Glass for the Windows 11 Taskbar, System Tray, and Start Menu.**
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20(x64)-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/OWNER/GlassOS/releases)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20(x64)-0078D4?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Sanjeev1412-official/GlassOS/releases)
 [![Built With](https://img.shields.io/badge/Built%20With-C%2B%2B20%20%7C%20D3D11%20%7C%20DirectComposition-4FA3FF?style=for-the-badge)](#build-from-source)
-[![Download](https://img.shields.io/badge/Download-GlassOS__Setup.exe-2EA043?style=for-the-badge&logo=github&logoColor=white)](https://github.com/OWNER/GlassOS/releases/latest)
+[![Download](https://img.shields.io/badge/Download-GlassOS__Setup.exe-2EA043?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sanjeev1412-official/GlassOS/releases/latest)
 
 </div>
 
@@ -22,10 +22,8 @@
 
 ## Download & Install
 
-> [!TIP]
-> Replace `OWNER` in the release links with your GitHub username before publishing your release, and attach `build/bin/GlassOS_Setup.exe` to your GitHub Release.
 
-1. Download **`GlassOS_Setup.exe`** from the [**Latest GitHub Release**](https://github.com/OWNER/GlassOS/releases/latest).
+1. Download **`GlassOS_Setup.exe`** from the [**Latest GitHub Release**](https://github.com/Sanjeev1412-official/GlassOS/releases/latest).
 2. Run **`GlassOS_Setup.exe`** and click **Install Now** (installs to `%LOCALAPPDATA%\GlassOS` with Start Menu & Desktop shortcuts and automatic Windows startup).
 3. On first launch, the **GlassOS Control Panel** opens with a quick **Taskbar Auto-Hide** button — click **Open Taskbar Settings** → expand **Taskbar behaviors** → enable **Automatically hide the taskbar** for the cleanest floating pill look.
 

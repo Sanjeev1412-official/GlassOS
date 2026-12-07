@@ -1,0 +1,31 @@
+{
+  "frost": 0.12,
+  "theme": "light",
+  "accent": "#4FA3FF",
+  "pinned": [
+    { "name": "Files",         "target": "explorer.exe",        "glyph": "E838", "tint": 0 },
+    { "name": "Edge",          "target": "msedge",              "glyph": "E774", "tint": 0 },
+    { "name": "Terminal",      "target": "wt.exe",              "glyph": "E756", "tint": 0 },
+    { "name": "Task Manager",  "target": "taskmgr.exe",         "glyph": "E9D9", "tint": 1 },
+    { "name": "Control Panel", "target": "control.exe",         "glyph": "E770", "tint": 1 },
+    { "name": "Settings",      "target": "ms-settings:",        "glyph": "E713", "tint": 2 }
+  ],
+  "sideTools": [
+    { "name": "Terminal",     "target": "wt.exe",                "glyph": "E756" },
+    { "name": "Task Manager", "target": "taskmgr.exe",           "glyph": "E9D9" },
+    { "name": "Devices",      "target": "devmgmt.msc",           "glyph": "E7F4" },
+    { "name": "Display",      "target": "ms-settings:display",   "glyph": "E7F8" },
+    { "name": "Bluetooth",    "target": "ms-settings:bluetooth", "glyph": "E702" }
+  ],
+  "bottomBar": [
+    { "name": "Explorer",      "target": "explorer.exe", "glyph": "E8B7" },
+    { "name": "Task Manager",  "target": "taskmgr.exe",  "glyph": "E9D9" },
+    { "name": "Control Panel", "target": "control.exe",  "glyph": "E770" }
+  ],
+  "quickAccess": [
+    { "name": "Downloads", "target": "shell:Downloads",     "glyph": "E896", "tint": 3 },
+    { "name": "Documents", "target": "shell:Personal",      "glyph": "E8A5", "tint": 0 },
+    { "name": "Pictures",  "target": "shell:My Pictures",   "glyph": "E91B", "tint": 1 },
+    { "name": "Network",   "target": "ms-settings:network", "glyph": "E701", "tint": 2 }
+  ]
+}

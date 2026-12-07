@@ -1,0 +1,7 @@
+E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/CMakeFiles/LiquidBarTAP.dir
+E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/CMakeFiles/LiquidBar.dir
+E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/CMakeFiles/LiquidStart.dir
+E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/CMakeFiles/GlassOS.dir
+E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/CMakeFiles/GlassOS_Setup.dir
+E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/CMakeFiles/edit_cache.dir
+E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/CMakeFiles/rebuild_cache.dir

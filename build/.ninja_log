@@ -1,0 +1,34 @@
+# ninja log v7
+300	1661	8181750210500604	CMakeFiles/LiquidBar.dir/src/controller/PipeClient.cpp.obj	f3d29e4dfd9f7865
+30	1570	8182246789271823	CMakeFiles/LiquidBar.dir/src/controller/XamlInjector.cpp.obj	79208bd5b2d3e89b
+214	12799	8182246032660228	CMakeFiles/LiquidBar.dir/src/controller/main.cpp.obj	beb044ff47b2b038
+273	13410	8181750210288035	CMakeFiles/LiquidBar.dir/src/controller/SettingsLoader.cpp.obj	899426a89d20afd4
+1571	2848	8182246804526964	bin/LiquidBar.exe	58e53c17502abfb9
+30	272	8183640573319026	build.ninja	1a017d589e88a397
+30	272	8183640572980624	E:/PROJECTS/CARRIER PROJECT/.NET_PROJECTS/GlassOS/build/cmake_install.cmake	1a017d589e88a397
+67	159828	8182656802526979	CMakeFiles/LiquidBarTAP.dir/src/tap/DllMain.cpp.obj	b16affed261c5ff7
+88	158055	8182656802746027	CMakeFiles/LiquidBarTAP.dir/src/tap/LiquidBarTAP.cpp.obj	a92e6a7fc7d21eb
+20	145967	8182661708673656	CMakeFiles/LiquidBarTAP.dir/src/tap/VisualTreeStyler.cpp.obj	ed7b082ab6881eef
+41403	42286	8183634209300642	bin/LiquidBarTAP.dll	e8c6c69029168544
+41403	42286	8183634209300642	lib/LiquidBarTAP.lib	e8c6c69029168544
+113	41395	8183633796399376	CMakeFiles/LiquidBarTAP.dir/src/tap/RefractionEngine.cpp.obj	d1641955e099f4e1
+90	5013	8181851356694822	CMakeFiles/LiquidStart.dir/src/controller/SettingsLoader.cpp.obj	979db705b582bc84
+54	9377	8182672631174004	CMakeFiles/LiquidStart.dir/src/start/StartRenderer.cpp.obj	d4687fc836c7c0a3
+40	11823	8182672631006077	CMakeFiles/LiquidStart.dir/src/start/LiquidStart.cpp.obj	216be11d537536cc
+11823	12234	8182672748873061	bin/LiquidStart.exe	ffb40f40b1f22766
+68	4420	8182649894666074	CMakeFiles/LiquidStart.dir/src/start/TrayDrop.cpp.obj	e18bf2215e233732
+142	1183	8182677198568911	CMakeFiles/GlassOS.dir/src/controller/PipeClient.cpp.obj	26411167081f66cc
+161	3435	8182677198753931	CMakeFiles/GlassOS.dir/src/controller/XamlInjector.cpp.obj	22cf91fd122116cc
+130	10197	8182677198450433	CMakeFiles/GlassOS.dir/src/controller/SettingsLoader.cpp.obj	aff0deddf32fe4fc
+78	10476	8183626978653541	CMakeFiles/GlassOS.dir/src/start/StartRenderer.cpp.obj	bec8133909c0b4fd
+66	13415	8183626978547453	CMakeFiles/GlassOS.dir/src/start/LiquidStart.cpp.obj	aa60731c8a3f03
+52	2528	8183596390446719	CMakeFiles/GlassOS.dir/src/controller/BarController.cpp.obj	e62a2010e6e052d7
+933	1524	8183632087428473	bin/GlassOS.exe	1399e0e735dd06a3
+42288	42697	8183634218134717	CMakeFiles/GlassOS_Setup.dir/src/installer/installer.rc.res	d754267e1b0715b5
+13892	17283	8183627116807901	CMakeFiles/GlassOS_Setup.dir/src/installer/installer.cpp.obj	457cb6ec193bd1fd
+42698	43315	8183634222241171	bin/GlassOS_Setup.exe	1e98bba109096de2
+98	4133	8183626978844719	CMakeFiles/GlassOS.dir/src/start/GlassPanel.cpp.obj	af7992d1d6d3d7b8
+63	929	8183632078641497	CMakeFiles/GlassOS.dir/src/start/glassos.rc.res	e3dd566199f3f4dc
+360	2144	8183640581146588	CMakeFiles/GlassOS_Setup.dir/src/installer/installer.rc.res	d754267e1b0715b5
+326	10388	8183640580803103	CMakeFiles/GlassOS_Setup.dir/src/installer/installer.cpp.obj	457cb6ec193bd1fd
+10388	11139	8183640681430661	bin/GlassOS_Setup.exe	9b100210baee236d

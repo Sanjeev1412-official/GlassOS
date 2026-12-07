@@ -1,0 +1,7 @@
+#line 1 "E:\\PROJECTS\\CARRIER PROJECT\\.NET_PROJECTS\\GlassOS\\src\\installer\\installer.rc"
+1 ICON "../assets/glassos.ico"
+201 RCDATA "../assets/glassos.png"
+101 RCDATA "GlassOS.exe"
+102 RCDATA "LiquidBarTAP.dll"
+103 RCDATA "settings.json"
+104 RCDATA "start.json"

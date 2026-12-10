@@ -1,0 +1,40 @@
+# Build directories & CMake / Ninja artifacts
+build/
+out/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+build.ninja
+.ninja_deps
+.ninja_log
+
+# IDE & Editor files
+.vs/
+.vscode/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+
+# Compiled binaries & debug symbols
+*.exe
+*.dll
+*.dll.old*
+*.lib
+*.exp
+*.pdb
+*.obj
+*.res
+*.ilk
+*.idb
+
+# Temporary & debug files
+*.log
+*.tmp
+find_flyout.ps1
+flyout_info.txt
+
+# OS clutter
+Thumbs.db
+Desktop.ini
+.DS_Store

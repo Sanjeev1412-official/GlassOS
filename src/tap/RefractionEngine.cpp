@@ -497,12 +497,7 @@ void RefractionEngine::RenderThreadProc()
                     device->CreateShaderResourceView(screenCopyTex.Get(), nullptr, &screenSrv);
                 }
             }
-            bool anyVisible = false;
-            for (int i = 0; i < kLensCount; ++i)
-            {
-                if (hosts[i] && IsWindowVisible(hosts[i])) { anyVisible = true; break; }
-            }
-            if (screenCopyTex && (anyDirty || anyVisible))
+            if (screenCopyTex && anyDirty)
             {
                 HDC scr = GetDC(nullptr);
                 HDC mem = CreateCompatibleDC(scr);
@@ -519,7 +514,7 @@ void RefractionEngine::RenderThreadProc()
                 {
                     HGDIOBJ old = SelectObject(mem, dib);
                     if (BitBlt(mem, 0, 0, static_cast<int>(bw), static_cast<int>(bh), scr,
-                        outputDesc.DesktopCoordinates.left, outputDesc.DesktopCoordinates.top, SRCCOPY | CAPTUREBLT))
+                        outputDesc.DesktopCoordinates.left, outputDesc.DesktopCoordinates.top, SRCCOPY))
                     {
                         context->UpdateSubresource(screenCopyTex.Get(), 0, nullptr, bits, bw * 4, 0);
                         newFrame = true;
@@ -629,17 +624,23 @@ void RefractionEngine::RenderThreadProc()
                         winrt::Windows::UI::Core::CoreDispatcherPriority::High,
                         [this, i, panel, swapChain]()
                         {
-                            if (auto native = panel.try_as<ISwapChainPanelNative>())
+                            try
                             {
-                                native->SetSwapChain(swapChain.Get());
+                                if (auto native = panel.try_as<ISwapChainPanelNative>())
                                 {
-                                    std::lock_guard<std::mutex> lock(m_mutex);
-                                    m_lenses[i].dirty = true;
+                                    native->SetSwapChain(swapChain.Get());
+                                    {
+                                        std::lock_guard<std::mutex> lock(m_mutex);
+                                        m_lenses[i].dirty = true;
+                                    }
+                                    if (m_wakeEvent)
+                                    {
+                                        SetEvent(m_wakeEvent);
+                                    }
                                 }
-                                if (m_wakeEvent)
-                                {
-                                    SetEvent(m_wakeEvent);
-                                }
+                            }
+                            catch (...)
+                            {
                             }
                         });
                 }

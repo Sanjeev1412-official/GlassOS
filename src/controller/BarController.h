@@ -19,6 +19,7 @@ public:
 
     void ToggleGlass();
     void ToggleCenterDock();
+    void SetAllEnabled(bool on);
     void ReloadSettings();
     const LiquidBarSettings& Settings() const { return m_settings; }
 

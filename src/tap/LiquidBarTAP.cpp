@@ -282,7 +282,7 @@ HRESULT STDMETHODCALLTYPE LiquidBarTAP::OnVisualTreeChange(
         }
         if (snapshot.enabled)
         {
-            m_styler.OnElementRemoved(snapshot);
+            try { m_styler.OnElementRemoved(snapshot); } catch (...) {}
         }
         return S_OK;
     }
@@ -300,7 +300,7 @@ HRESULT STDMETHODCALLTYPE LiquidBarTAP::OnVisualTreeChange(
             std::lock_guard<std::mutex> lock(m_settingsMutex);
             snapshot = m_settings;
         }
-        m_styler.OnElementAdded(inspectable, element.Type, element.Name, snapshot);
+        try { m_styler.OnElementAdded(inspectable, element.Type, element.Name, snapshot); } catch (...) {}
         inspectable->Release();
     }
 

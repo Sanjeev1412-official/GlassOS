@@ -24,7 +24,7 @@ namespace
 {
 
 constexpr float kPW = 460.0f;
-constexpr float kPH = 438.0f;
+constexpr float kPH = 352.0f;
 constexpr float kPad = 24.0f;
 constexpr float kWinW = kPW + 2.0f * kPad;
 constexpr float kWinH = kPH + 2.0f * kPad;
@@ -157,19 +157,16 @@ struct alignas(16) PanelCB
 struct R { float x, y, w, h; bool Hit(float px, float py) const { return px >= x && px < x + w && py >= y && py < y + h; } };
 D2D1_RECT_F Rf(const R& r) { return D2D1::RectF(r.x, r.y, r.x + r.w, r.y + r.h); }
 
-// Hit IDs: 0..3 toggles, 4 Open Taskbar Settings, 5 Open Start Menu, 6 Hide to Tray, 7 Close (X)
+// Hit IDs: 0..1 toggles, 2 Open Taskbar Settings, 3 Hide to Tray, 4 Close (X)
 R ItemRect(int id)
 {
     switch (id)
     {
     case 0: return { 20, 74,  420, 40 };
     case 1: return { 20, 118, 420, 40 };
-    case 2: return { 20, 162, 420, 40 };
-    case 3: return { 20, 206, 420, 40 };
-    case 4: return { 34, 332, 196, 32 };
-    case 5: return { 20, 384, 152, 36 };
-    case 6: return { 308, 384, 132, 36 };
-    case 7: return { 412, 20, 28, 28 };
+    case 2: return { 34, 244, 196, 32 };
+    case 3: return { 308, 298, 132, 36 };
+    case 4: return { 412, 20, 28, 28 };
     default: return {};
     }
 }
@@ -535,20 +532,18 @@ void GlassPanel::Render()
             drawText(L"Liquid Glass Taskbar & Start Menu", d->fSmall.Get(), { 56, 42, 280, 18 }, muted);
 
             // Close button (X)
-            const R cbRect = ItemRect(7);
-            fillRR(cbRect, 14.0f, D2D1::ColorF(1, 1, 1, m_hover == 7 ? 0.28f : 0.12f));
+            const R cbRect = ItemRect(4);
+            fillRR(cbRect, 14.0f, D2D1::ColorF(1, 1, 1, m_hover == 4 ? 0.28f : 0.12f));
             strokeRR(cbRect, 14.0f, D2D1::ColorF(1, 1, 1, 0.35f));
             drawText(L"\uE711", d->fGlyph.Get(), cbRect, white, DWRITE_TEXT_ALIGNMENT_CENTER);
 
-            // 4 Glass Toggle Rows
-            const wchar_t* labels[4] = {
-                L"Taskbar Liquid Glass",
-                L"Liquid Start Menu (Win key & Start)",
-                L"Center Dock Taskbar Icons",
+            // 2 Glass Toggle Rows
+            const wchar_t* labels[2] = {
+                L"Enable GlassOS (Taskbar, Start Menu & Dock)",
                 L"Start GlassOS with Windows"
             };
-            const bool vals[4] = { st.barGlass, st.startMenu, st.centerDock, st.autoStart };
-            for (int i = 0; i < 4; ++i)
+            const bool vals[2] = { st.glassOsEnabled, st.autoStart };
+            for (int i = 0; i < 2; ++i)
             {
                 const R r = ItemRect(i);
                 const bool h = (m_hover == i);
@@ -564,7 +559,7 @@ void GlassPanel::Render()
             }
 
             // Taskbar Auto-Hide Tutorial Glass Card
-            const R tut{ 20, 256, 420, 118 };
+            const R tut{ 20, 168, 420, 118 };
             fillRR(tut, 20.0f, D2D1::ColorF(1, 1, 1, 0.10f));
             strokeRR(tut, 20.0f, D2D1::ColorF(1, 1, 1, 0.28f));
             fillRR({ tut.x + 14, tut.y + 15, 8, 8 }, 4.0f, st.autoHideActive ? mint : amber);
@@ -573,19 +568,14 @@ void GlassPanel::Render()
             drawText(L"1. Click Open Taskbar Settings   2. Expand Taskbar behaviors", d->fSmall.Get(), { tut.x + 14, tut.y + 32, tut.w - 28, 18 }, muted);
             drawText(L"3. Check \"Automatically hide the taskbar\" for best look.", d->fSmall.Get(), { tut.x + 14, tut.y + 50, tut.w - 28, 18 }, muted);
 
-            const R tbBtn = ItemRect(4);
-            fillRR(tbBtn, 14.0f, D2D1::ColorF(1, 1, 1, m_hover == 4 ? 0.28f : 0.16f));
+            const R tbBtn = ItemRect(2);
+            fillRR(tbBtn, 14.0f, D2D1::ColorF(1, 1, 1, m_hover == 2 ? 0.28f : 0.16f));
             strokeRR(tbBtn, 14.0f, D2D1::ColorF(1, 1, 1, 0.45f));
             drawText(L"Open Taskbar Settings", d->fSemi.Get(), tbBtn, white, DWRITE_TEXT_ALIGNMENT_CENTER);
 
-            // Bottom Action Buttons
-            const R openBtn = ItemRect(5);
-            fillRR(openBtn, 18.0f, m_hover == 5 ? D2D1::ColorF(std::min(1.0f, st.accent.r + 0.1f), std::min(1.0f, st.accent.g + 0.1f), std::min(1.0f, st.accent.b + 0.1f), 1) : st.accent);
-            strokeRR(openBtn, 18.0f, D2D1::ColorF(1, 1, 1, 0.55f));
-            drawText(L"Open Start Menu", d->fSemi.Get(), openBtn, white, DWRITE_TEXT_ALIGNMENT_CENTER);
-
-            const R hideBtn = ItemRect(6);
-            fillRR(hideBtn, 18.0f, D2D1::ColorF(1, 1, 1, m_hover == 6 ? 0.28f : 0.14f));
+            // Bottom Action Button
+            const R hideBtn = ItemRect(3);
+            fillRR(hideBtn, 18.0f, D2D1::ColorF(1, 1, 1, m_hover == 3 ? 0.28f : 0.14f));
             strokeRR(hideBtn, 18.0f, D2D1::ColorF(1, 1, 1, 0.42f));
             drawText(L"Hide to Tray", d->fSemi.Get(), hideBtn, white, DWRITE_TEXT_ALIGNMENT_CENTER);
 
@@ -598,7 +588,7 @@ void GlassPanel::Render()
 
 int GlassPanel::HitTest(float x, float y) const
 {
-    for (int i = 0; i <= 7; ++i)
+    for (int i = 0; i <= 4; ++i)
     {
         if (ItemRect(i).Hit(x, y)) return i;
     }
@@ -656,14 +646,11 @@ LRESULT CALLBACK GlassPanel::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         const int hit = self->HitTest(x, y);
         switch (hit)
         {
-        case 0: if (self->m_cb.onToggleBar) self->m_cb.onToggleBar(); break;
-        case 1: if (self->m_cb.onToggleStart) self->m_cb.onToggleStart(); break;
-        case 2: if (self->m_cb.onToggleDock) self->m_cb.onToggleDock(); break;
-        case 3: if (self->m_cb.onToggleBoot) self->m_cb.onToggleBoot(); break;
-        case 4: if (self->m_cb.onOpenTaskbarSettings) self->m_cb.onOpenTaskbarSettings(); break;
-        case 5: if (self->m_cb.onOpenStartMenu) self->m_cb.onOpenStartMenu(); break;
-        case 6:
-        case 7: ShowWindow(hwnd, SW_HIDE); return 0;
+        case 0: if (self->m_cb.onToggleGlassOS) self->m_cb.onToggleGlassOS(); break;
+        case 1: if (self->m_cb.onToggleBoot) self->m_cb.onToggleBoot(); break;
+        case 2: if (self->m_cb.onOpenTaskbarSettings) self->m_cb.onOpenTaskbarSettings(); break;
+        case 3:
+        case 4: ShowWindow(hwnd, SW_HIDE); return 0;
         default: return 0;
         }
         self->Render();

@@ -98,9 +98,29 @@ void DumpVisualTree(const winrt_xaml::DependencyObject& root, int depth, int max
 namespace
 {
 
-// Quick Settings placement. The window belongs to ShellHost; Explorer only moves it.
+// Quick Settings & Language Switcher placement.
 std::atomic<long> g_quickAnchorX{ LONG_MIN }; // screen x of the network/volume/battery button
-HWINEVENTHOOK g_quickHooks[3]{};
+std::atomic<long> g_langAnchorX{ LONG_MIN };  // screen x of the language/input indicator button
+HWINEVENTHOOK g_quickHooks[4]{};
+
+bool IsProcessName(HWND hwnd, const wchar_t* targetExe)
+{
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (!pid) return false;
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return false;
+    wchar_t exe[MAX_PATH]{};
+    DWORD sz = MAX_PATH;
+    bool ok = false;
+    if (QueryFullProcessImageNameW(h, 0, exe, &sz))
+    {
+        const wchar_t* base = wcsrchr(exe, L'\\');
+        ok = (_wcsicmp(base ? base + 1 : exe, targetExe) == 0);
+    }
+    CloseHandle(h);
+    return ok;
+}
 
 void CALLBACK PlaceQuickSettings(HWINEVENTHOOK, DWORD, HWND hwnd, LONG idObject, LONG idChild, DWORD, DWORD)
 {
@@ -110,9 +130,22 @@ void CALLBACK PlaceQuickSettings(HWINEVENTHOOK, DWORD, HWND hwnd, LONG idObject,
     }
     wchar_t cls[64]{};
     GetClassNameW(hwnd, cls, ARRAYSIZE(cls));
-    const long anchor = g_quickAnchorX.load();
+    const bool isControlCenter = (wcscmp(cls, L"ControlCenterWindow") == 0);
+    bool isLangPopup = (wcscmp(cls, L"InputSwitcherWindow") == 0 ||
+                        wcsstr(cls, L"Input") != nullptr ||
+                        wcsstr(cls, L"Keyboard") != nullptr);
+    const bool isCoreOrPopup = (!isControlCenter && !isLangPopup &&
+        (wcscmp(cls, L"Windows.UI.Core.CoreWindow") == 0 ||
+         wcscmp(cls, L"Xaml_WindowedPopupClass") == 0 ||
+         wcsstr(cls, L"Flyout") != nullptr));
+
+    if (!isControlCenter && !isLangPopup && !isCoreOrPopup)
+    {
+        return;
+    }
+
     RECT rc{};
-    if (wcscmp(cls, L"ControlCenterWindow") != 0 || anchor == LONG_MIN || !GetWindowRect(hwnd, &rc))
+    if (!GetWindowRect(hwnd, &rc))
     {
         return;
     }
@@ -124,10 +157,42 @@ void CALLBACK PlaceQuickSettings(HWINEVENTHOOK, DWORD, HWND hwnd, LONG idObject,
     }
 
     const long width = rc.right - rc.left;
+    const long height = rc.bottom - rc.top;
+    if (isCoreOrPopup)
+    {
+        // Only reposition small bottom-right tray flyouts (Keyboard layout / Input switcher)
+        if (width <= 80 || width >= 560 || height <= 80 || height >= 680 ||
+            rc.bottom < mi.rcMonitor.bottom - 260 || rc.right < mi.rcWork.right - 360)
+        {
+            return;
+        }
+        const bool allowedProc =
+            IsProcessName(hwnd, L"ShellExperienceHost.exe") ||
+            IsProcessName(hwnd, L"TextInputHost.exe") ||
+            IsProcessName(hwnd, L"ShellHost.exe") ||
+            IsProcessName(hwnd, L"ctfmon.exe") ||
+            IsProcessName(hwnd, L"explorer.exe");
+        if (!allowedProc)
+        {
+            return;
+        }
+        isLangPopup = true;
+    }
+
+    const long anchor = isLangPopup
+        ? (g_langAnchorX.load() != LONG_MIN ? g_langAnchorX.load() : g_quickAnchorX.load())
+        : g_quickAnchorX.load();
+    if (anchor == LONG_MIN)
+    {
+        return;
+    }
+
     const long maxLeft = (std::max)(mi.rcWork.left, mi.rcWork.right - width);
     const long left = std::clamp(anchor - width / 2, mi.rcWork.left, maxLeft);
     if (std::abs(rc.left - left) > 1) // also stops our own move from looping
     {
+        StylerLog(L"PlaceFlyout: cls=%ls rect=%ld,%ld,%ld,%ld -> left=%ld",
+            cls, rc.left, rc.top, rc.right, rc.bottom, left);
         if (!SetWindowPos(hwnd, nullptr, left, rc.top, 0, 0,
                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS))
         {
@@ -143,8 +208,8 @@ void HookQuickSettings()
     {
         return;
     }
-    const DWORD events[3] = { EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_UNCLOAKED };
-    for (int i = 0; i < 3; ++i)
+    const DWORD events[4] = { EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_UNCLOAKED, EVENT_OBJECT_SHOW };
+    for (int i = 0; i < 4; ++i)
     {
         g_quickHooks[i] = SetWinEventHook(events[i], events[i], nullptr, PlaceQuickSettings, 0, 0, WINEVENT_OUTOFCONTEXT);
     }
@@ -162,6 +227,7 @@ void UnhookQuickSettings()
         }
     }
     g_quickAnchorX.store(LONG_MIN);
+    g_langAnchorX.store(LONG_MIN);
 }
 
 winrt_xaml::FrameworkElement FindByName(const winrt_xaml::DependencyObject& node, std::wstring_view name, int depth)
@@ -201,6 +267,21 @@ void UpdateQuickAnchor(const winrt_xaml::FrameworkElement& sysFrame)
             winrt::Windows::Foundation::Point{ static_cast<float>(button.ActualWidth() * 0.5), 0.0f });
         const float scale = static_cast<float>(GetDpiForWindow(tray)) / 96.0f;
         g_quickAnchorX.store(trayRect.left + std::lround(pt.X * scale));
+
+        auto langBtn = FindByName(sysFrame, L"InputIndicator", 0);
+        if (!langBtn) langBtn = FindByName(sysFrame, L"InputSwitcherButton", 0);
+        if (langBtn)
+        {
+            const auto lpt = langBtn.TransformToVisual(nullptr).TransformPoint(
+                winrt::Windows::Foundation::Point{ static_cast<float>(langBtn.ActualWidth() * 0.5), 0.0f });
+            g_langAnchorX.store(trayRect.left + std::lround(lpt.X * scale));
+        }
+        else
+        {
+            const auto spt = sysFrame.TransformToVisual(nullptr).TransformPoint(
+                winrt::Windows::Foundation::Point{ 24.0f, 0.0f });
+            g_langAnchorX.store(trayRect.left + std::lround(spt.X * scale));
+        }
         HookQuickSettings();
     }
     catch (...)
@@ -927,13 +1008,19 @@ void VisualTreeStyler::ApplyToTracked(TrackedTaskbar& tracked, const LiquidBarSe
                         {
                             return;
                         }
-                        for (auto& item : m_taskbars)
+                        try
                         {
-                            if (auto f = item.frame.get(); f && f == strongFrame)
+                            for (auto& item : m_taskbars)
                             {
-                                UpdateUnifiedLayout(m_lastSettings);
-                                break;
+                                if (auto f = item.frame.get(); f && f == strongFrame)
+                                {
+                                    UpdateUnifiedLayout(m_lastSettings);
+                                    break;
+                                }
                             }
+                        }
+                        catch (...)
+                        {
                         }
                     });
                 tracked.hasLayoutToken = true;
@@ -1131,8 +1218,8 @@ void CollectSystemTrayIconBounds(
                     }
                 }
             }
-            return;
         }
+        return;
     }
 
     const int32_t count = winrt_media::VisualTreeHelper::GetChildrenCount(node);
@@ -1209,7 +1296,7 @@ void GuardNoHoverBackground(
             prop,
             [setter](const winrt_xaml::DependencyObject& sender, const winrt_xaml::DependencyProperty&)
             {
-                setter(sender);
+                try { setter(sender); } catch (...) {}
             });
 
         PropertyGuardEntry entry;
@@ -1303,6 +1390,8 @@ void VisualTreeStyler::UpdateUnifiedLayout(const LiquidBarSettings& settings)
     {
         return;
     }
+    try
+    {
 
     // Unified single centered dock pill using layout ActualOffset() (immune to RenderTransform feedback!)
     if (!settings.splitPills && !m_taskbars.empty() && !m_systemTrays.empty())
@@ -1332,6 +1421,7 @@ void VisualTreeStyler::UpdateUnifiedLayout(const LiquidBarSettings& settings)
             // 1. Measure layout-only bounds (ActualOffset().X) of LaunchListButton + visible non-recycled TaskListButtons
             const double repeaterOffsetX = static_cast<double>(repeater.ActualOffset().x);
             double startButtonX = -1.0;
+            double widgetsRight = 0.0;
             std::vector<std::pair<winrt_xaml::FrameworkElement, double>> candidates;
 
             const int32_t count = winrt_media::VisualTreeHelper::GetChildrenCount(repeater);
@@ -1344,14 +1434,6 @@ void VisualTreeStyler::UpdateUnifiedLayout(const LiquidBarSettings& settings)
                 }
                 const std::wstring cls = std::wstring(winrt::get_class_name(child));
                 const std::wstring nm = std::wstring(child.Name());
-                const bool isStart = (nm == L"LaunchListButton" || cls == L"Taskbar.ExperienceToggleButton");
-                const bool isApp   = (nm == L"TaskListButton"   || cls == L"Taskbar.TaskListButton");
-
-                if (!isStart && !isApp)
-                {
-                    continue;
-                }
-
                 const double w = child.ActualWidth();
                 if (w < 10.0)
                 {
@@ -1359,9 +1441,19 @@ void VisualTreeStyler::UpdateUnifiedLayout(const LiquidBarSettings& settings)
                 }
 
                 const double rawX = repeaterOffsetX + static_cast<double>(child.ActualOffset().x);
+                if (cls == L"Taskbar.AugmentedEntryPointButton" || nm == L"AugmentedEntryPointButton")
+                {
+                    if (rawX < screenW * 0.35)
+                    {
+                        widgetsRight = (std::max)(widgetsRight, rawX + w);
+                    }
+                    continue;
+                }
+
+                const bool isStart = (nm == L"LaunchListButton" || nm == L"StartButton");
                 if (isStart)
                 {
-                    startButtonX = rawX;
+                    startButtonX = (startButtonX < 0.0) ? rawX : (std::min)(startButtonX, rawX);
                 }
                 candidates.emplace_back(child, rawX);
             }
@@ -1391,14 +1483,22 @@ void VisualTreeStyler::UpdateUnifiedLayout(const LiquidBarSettings& settings)
             const bool foundSys = (wSys >= 30.0 && wSys <= screenW * 0.5);
 
             const double wApp = foundApp ? (appRawMaxX - appRawMinX) : 0.0;
-            if (foundApp && foundSys && wApp >= 30.0 && wApp <= screenW * 0.75)
+            if (foundApp && foundSys && wApp >= 30.0 && wApp <= screenW - 24.0)
             {
                 const double gap = static_cast<double>(std::max(0.0f, settings.pillGap));
                 const double padX = static_cast<double>(std::max(0.0f, settings.dockPaddingX));
 
                 const double totalContentW = wApp + gap + wSys;
-                const double totalPillW = totalContentW + (2.0 * padX);
-                const double targetAppLeft = std::max(padX, (screenW - totalContentW) * 0.5);
+                const double totalPillW = (std::min)(screenW - 8.0, totalContentW + (2.0 * padX));
+                double targetAppLeft = std::max(padX, (screenW - totalContentW) * 0.5);
+                if (widgetsRight > 0.0 && targetAppLeft - padX < widgetsRight + 6.0)
+                {
+                    const double shifted = widgetsRight + 6.0 + padX;
+                    if (shifted + totalContentW + padX <= screenW - 4.0)
+                    {
+                        targetAppLeft = shifted;
+                    }
+                }
                 const double targetSysLeft = targetAppLeft + wApp + gap;
 
                 const double newAppShiftX = targetAppLeft - appRawMinX;
@@ -1478,8 +1578,8 @@ void VisualTreeStyler::UpdateUnifiedLayout(const LiquidBarSettings& settings)
                     }
                 }
             }
-            return;
         }
+        return;
     }
 
     for (auto& tracked : m_taskbars)
@@ -1494,6 +1594,10 @@ void VisualTreeStyler::UpdateUnifiedLayout(const LiquidBarSettings& settings)
             tray.lastSysShiftX = 0.0;
         }
         UpdateSysTrayPillBounds(tray, settings);
+    }
+    }
+    catch (...)
+    {
     }
 }
 
@@ -1577,13 +1681,19 @@ void VisualTreeStyler::ApplyToSystemTray(TrackedSystemTray& tray, const LiquidBa
                 {
                     return;
                 }
-                for (auto& item : m_systemTrays)
+                try
                 {
-                    if (auto g = item.rootGrid.get(); g && g == strongGrid)
+                    for (auto& item : m_systemTrays)
                     {
-                        UpdateUnifiedLayout(m_lastSettings);
-                        break;
+                        if (auto g = item.rootGrid.get(); g && g == strongGrid)
+                        {
+                            UpdateUnifiedLayout(m_lastSettings);
+                            break;
+                        }
                     }
+                }
+                catch (...)
+                {
                 }
             });
         tray.hasLayoutToken = true;
@@ -1678,41 +1788,14 @@ void VisualTreeStyler::HookDockHoverAnimation(const winrt_xaml::FrameworkElement
     entry.enteredToken = element.PointerEntered(
         [weakEl, getAnimTarget](const winrt::Windows::Foundation::IInspectable&, const winrt_xaml::Input::PointerRoutedEventArgs&)
         {
+            try
+            {
             auto fe = weakEl.get();
             if (!fe)
             {
                 return;
             }
             auto target = getAnimTarget(fe);
-            // Clear any ancestor hover background on SystemTray IconView / Button / Border
-            try
-            {
-                winrt_media::SolidColorBrush transparentBrush{ winrt::Windows::UI::Color{ 0, 0, 0, 0 } };
-                winrt_xaml::DependencyObject p = fe;
-                for (int step = 0; step < 4 && p; ++step)
-                {
-                    if (auto ctrl = p.try_as<winrt_ctrl::Control>())
-                    {
-                        if (ctrl.Background())
-                        {
-                            ctrl.Background(transparentBrush);
-                        }
-                    }
-                    else if (auto bdr = p.try_as<winrt_ctrl::Border>())
-                    {
-                        if (bdr.Background())
-                        {
-                            bdr.Background(transparentBrush);
-                        }
-                    }
-                    p = winrt_media::VisualTreeHelper::GetParent(p);
-                }
-            }
-            catch (...)
-            {
-            }
-            try
-            {
                 winrt_host::ElementCompositionPreview::SetIsTranslationEnabled(target, true);
                 auto visual = winrt_host::ElementCompositionPreview::GetElementVisual(target);
                 visual.Properties().InsertVector3(
@@ -1758,41 +1841,14 @@ void VisualTreeStyler::HookDockHoverAnimation(const winrt_xaml::FrameworkElement
     entry.exitedToken = element.PointerExited(
         [weakEl, getAnimTarget](const winrt::Windows::Foundation::IInspectable&, const winrt_xaml::Input::PointerRoutedEventArgs&)
         {
+            try
+            {
             auto fe = weakEl.get();
             if (!fe)
             {
                 return;
             }
             auto target = getAnimTarget(fe);
-            // Clear any ancestor hover background on SystemTray IconView / Button / Border
-            try
-            {
-                winrt_media::SolidColorBrush transparentBrush{ winrt::Windows::UI::Color{ 0, 0, 0, 0 } };
-                winrt_xaml::DependencyObject p = fe;
-                for (int step = 0; step < 4 && p; ++step)
-                {
-                    if (auto ctrl = p.try_as<winrt_ctrl::Control>())
-                    {
-                        if (ctrl.Background())
-                        {
-                            ctrl.Background(transparentBrush);
-                        }
-                    }
-                    else if (auto bdr = p.try_as<winrt_ctrl::Border>())
-                    {
-                        if (bdr.Background())
-                        {
-                            bdr.Background(transparentBrush);
-                        }
-                    }
-                    p = winrt_media::VisualTreeHelper::GetParent(p);
-                }
-            }
-            catch (...)
-            {
-            }
-            try
-            {
                 winrt_host::ElementCompositionPreview::SetIsTranslationEnabled(target, true);
                 auto visual = winrt_host::ElementCompositionPreview::GetElementVisual(target);
                 auto compositor = visual.Compositor();

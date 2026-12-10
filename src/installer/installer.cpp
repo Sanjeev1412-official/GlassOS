@@ -384,14 +384,24 @@ void RegisterUninstaller(const std::wstring& dir, const std::wstring& uninstExe)
 
 int RunUninstall()
 {
-    if (MessageBoxW(nullptr, L"Uninstall GlassOS from your computer?", L"GlassOS Uninstall",
+    if (MessageBoxW(nullptr, L"Uninstall GlassOS completely from your computer?", L"GlassOS Uninstall",
             MB_YESNO | MB_ICONQUESTION) != IDYES)
         return 0;
 
     KillProcessByName(L"GlassOS.exe");
     KillProcessByName(L"LiquidBar.exe");
     KillProcessByName(L"LiquidStart.exe");
-    Sleep(250);
+
+    // Restart ShellHost/Explorer so LiquidBarTAP.dll unloads completely and stock taskbar restores
+    KillProcessByName(L"ShellHost.exe");
+    KillProcessByName(L"explorer.exe");
+    Sleep(400);
+
+    // Ensure Explorer restarts if Windows didn't auto-restart it yet
+    if (!FindWindowW(L"Shell_TrayWnd", nullptr))
+    {
+        ShellExecuteW(nullptr, L"open", L"explorer.exe", nullptr, nullptr, SW_SHOWNORMAL);
+    }
 
     SetRegistryStartup(false, L"");
     RegDeleteTreeW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\GlassOS");
@@ -402,11 +412,22 @@ int RunUninstall()
     const std::wstring desktop = GetKnownFolder(FOLDERID_Desktop);
     if (!desktop.empty()) DeleteFileW((desktop + L"\\GlassOS.lnk").c_str());
 
+    // Clean up temp logs
+    wchar_t tmp[MAX_PATH]{};
+    if (GetTempPathW(MAX_PATH, tmp) > 0)
+    {
+        for (const wchar_t* log : { L"SHELLIX_Controller.log", L"SHELLIX_Start.log", L"SHELLIX_TAP.log", L"SHELLIX_Lens.log", L"SHELLIX_TREE.log" })
+        {
+            DeleteFileW((std::wstring(tmp) + log).c_str());
+        }
+    }
+
+    MessageBoxW(nullptr, L"GlassOS has been completely uninstalled.", L"GlassOS Uninstall", MB_OK | MB_ICONINFORMATION);
+
+    // Delete the entire install directory after Uninstall.exe exits
     const std::wstring dir = GetKnownFolder(FOLDERID_LocalAppData) + L"\\GlassOS";
     const std::wstring cmd = L"/c ping 127.0.0.1 -n 2 >nul & rmdir /s /q \"" + dir + L"\"";
     ShellExecuteW(nullptr, L"open", L"cmd.exe", cmd.c_str(), nullptr, SW_HIDE);
-
-    MessageBoxW(nullptr, L"GlassOS has been uninstalled.", L"GlassOS Uninstall", MB_OK | MB_ICONINFORMATION);
     return 0;
 }
 
@@ -779,6 +800,20 @@ void DoInstall()
     }
 
     SetRegistryStartup(g.optStartup, exePath);
+
+    // Default Windows 11 taskbar Search to Hidden (0) for a clean floating pill
+    {
+        HKEY sKey = nullptr;
+        if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+                0, nullptr, 0, KEY_WRITE, nullptr, &sKey, nullptr) == ERROR_SUCCESS)
+        {
+            DWORD mode = 0;
+            RegSetValueExW(sKey, L"SearchboxTaskbarMode", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&mode), sizeof(mode));
+            RegCloseKey(sKey);
+            SendNotifyMessageW(HWND_BROADCAST, WM_SETTINGCHANGE, 0,
+                reinterpret_cast<LPARAM>(L"Software\\Microsoft\\Windows\\CurrentVersion\\Search"));
+        }
+    }
 
     if (g.optLaunch)
     {

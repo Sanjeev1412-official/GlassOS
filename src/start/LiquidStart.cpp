@@ -231,21 +231,23 @@ void ShowControlPanel()
     PanelCallbacks cb;
     cb.getState = []() -> PanelState
     {
+        const bool allOn = g_bar.Settings().enabled && g_takeover.load();
         return {
-            g_bar.Settings().enabled,
-            g_takeover.load(),
-            g_bar.Settings().centerDock,
+            allOn,
             IsStartupEnabled(),
             IsTaskbarAutoHide(),
             g.glass.accent
         };
     };
-    cb.onToggleBar   = []() { g_bar.ToggleGlass(); };
-    cb.onToggleStart = []() { g_takeover = !g_takeover; if (!g_takeover) HideStart(false); };
-    cb.onToggleDock  = []() { g_bar.ToggleCenterDock(); };
-    cb.onToggleBoot  = []() { SetStartupEnabled(!IsStartupEnabled()); };
+    cb.onToggleGlassOS = []()
+    {
+        const bool next = !(g_bar.Settings().enabled && g_takeover.load());
+        g_bar.SetAllEnabled(next);
+        g_takeover = next;
+        if (!next) HideStart(false);
+    };
+    cb.onToggleBoot = []() { SetStartupEnabled(!IsStartupEnabled()); };
     cb.onOpenTaskbarSettings = []() { ShellExecuteW(nullptr, L"open", L"ms-settings:taskbar", nullptr, nullptr, SW_SHOWNORMAL); };
-    cb.onOpenStartMenu = []() { g_takeover = true; ShowStart(); };
     g_controlPanel.Show(GetModuleHandleW(nullptr), cb);
 }
 
@@ -738,8 +740,8 @@ MorphState ComputeMorph(float sm, float sb, float sw, float ph, float& outOffset
     const float L = kPad, T = kPad, R = kPad + kPanelW, B = kPad + kPanelH;
     const float x0 = g.dropStartX;
     const float hw0 = g.footHalf;
-    const float top0 = g.pillTopY - 14.0f;   // small bump above the pill
-    const float bot0 = g.pillTopY + 8.0f;    // bottom still inside the pill (masked)
+    const float top0 = g.pillTopY - 10.0f;   // subtle liquid swell right on the curved pill corner
+    const float bot0 = g.pillTopY + 10.0f;   // bottom anchored inside the pill (masked)
 
     const float left   = EdgeCap(x0 - hw0, L, sw);
     const float right  = EdgeCap(x0 + hw0, R, sw);
@@ -764,14 +766,14 @@ MorphState ComputeMorph(float sm, float sb, float sw, float ph, float& outOffset
     m.radius = std::min(std::min(w, h) * 0.5f, kRadius);
     m.uiAlpha = Smooth01(0.52f, 0.96f, std::min(w / kPanelW, h / kPanelH));
 
-    // Blob = meniscus on the taskbar pill. Starts slightly flared, thins & sinks smoothly to zero-k pinch-off.
+    // Blob = meniscus on the taskbar pill's curved corner. Starts slightly flared, thins & sinks smoothly to zero-k pinch-off.
     const float pinch = Smooth01(0.10f, 0.85f, ph);
     m.blobOn = ph < 0.86f;
     m.blobHW = g.footHalf * (1.15f - 0.55f * pinch);
     m.blobHH = 22.0f;
-    m.blobX = g.dropStartX;
+    m.blobX = g.dropStartX + 3.0f * (1.0f - pinch);
     m.blobY = g.pillTopY + m.blobHH + pinch * 48.0f;
-    m.blobR = 8.0f;
+    m.blobR = 16.0f;
     m.blobK = 62.0f * (1.0f - pinch);
     m.maskY = g.pillTopY;
     return m;
@@ -1066,9 +1068,10 @@ void ShowStart()
     }
     g.blobHalf = std::clamp(btnSize / g.total * 0.5f, 14.0f, 24.0f);
     g.footHalf = std::clamp((g_sbValid ? static_cast<float>(g_sbR.load() - g_sbL.load() - 8) : 40.0f * g.total) / g.total * 0.28f, 8.0f, 13.0f);
-    g.dropStartX = std::clamp((btnCx - static_cast<float>(x)) / g.total, g.blobHalf + 4.0f, kWinW - g.blobHalf - 4.0f);
+    g.dropStartX = std::clamp((btnCx - static_cast<float>(x)) / g.total + 4.0f, g.blobHalf + 4.0f, kWinW - g.blobHalf - 4.0f);
     {
-        const float pillTopScreen = (sbFresh ? static_cast<float>(g_sbT.load()) : static_cast<float>(tr.top) + 4.0f * dpiScale) + g.pillTopOffset * g.total;
+        // Account for the pill's curved left corner (~5 DIPs lower than the flat top)
+        const float pillTopScreen = (sbFresh ? static_cast<float>(g_sbT.load()) : static_cast<float>(tr.top) + 4.0f * dpiScale) + (g.pillTopOffset + 5.0f) * g.total;
         g.pillTopY = std::clamp((pillTopScreen - static_cast<float>(y)) / g.total, kPad + kPanelH + 2.0f, kWinH + kExtra - 40.0f);
     }
     g.dropStartY = std::clamp((btnCy - static_cast<float>(y)) / g.total, kPad + kPanelH, kWinH + kExtra - g.blobHalf - 4.0f);

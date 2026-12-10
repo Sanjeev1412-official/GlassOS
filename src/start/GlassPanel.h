@@ -9,9 +9,7 @@ namespace lstart
 
 struct PanelState
 {
-    bool barGlass = true;
-    bool startMenu = true;
-    bool centerDock = true;
+    bool glassOsEnabled = true;
     bool autoStart = true;
     bool autoHideActive = false;
     D2D1_COLOR_F accent = { 0.31f, 0.64f, 1.0f, 1.0f };
@@ -20,12 +18,9 @@ struct PanelState
 struct PanelCallbacks
 {
     std::function<PanelState()> getState;
-    std::function<void()> onToggleBar;
-    std::function<void()> onToggleStart;
-    std::function<void()> onToggleDock;
+    std::function<void()> onToggleGlassOS;
     std::function<void()> onToggleBoot;
     std::function<void()> onOpenTaskbarSettings;
-    std::function<void()> onOpenStartMenu;
 };
 
 class GlassPanel

@@ -90,6 +90,14 @@ void BarController::ToggleCenterDock()
     PipeClient::SendCommand(IpcCommand::UpdateSettings, m_settings);
 }
 
+void BarController::SetAllEnabled(bool on)
+{
+    m_settings.enabled = on;
+    m_settings.centerDock = on;
+    PipeClient::SendCommand(IpcCommand::UpdateSettings, m_settings);
+    PipeClient::SendCommand(IpcCommand::SetEnabled, m_settings);
+}
+
 void BarController::ReloadSettings()
 {
     m_settings = SettingsLoader::LoadFromFile(m_settingsPath);
